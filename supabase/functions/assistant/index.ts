@@ -5,7 +5,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-demo-token",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-demo-token, x-tenant",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const json = (o: unknown, status = 200) => new Response(JSON.stringify(o), { status, headers: { ...CORS, "Content-Type": "application/json" } });
@@ -33,7 +33,7 @@ Deno.serve(async (req) => {
     const jwt = (req.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ ok: false, err: "auth" }, 401);
-    const { data: m } = await admin.from("members").select("active").eq("uid", u.user.id).maybeSingle();
+    const { data: m } = await admin.from(req.headers.get("x-tenant") === "sahla" ? "sahla_members" : "members").select("active").eq("uid", u.user.id).maybeSingle();
     if (!m?.active) return json({ ok: false, err: "auth" }, 403);
     who = u.user.id;
   }

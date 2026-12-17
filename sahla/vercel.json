@@ -1,0 +1,1 @@
+{"headers": [{"source": "/(.*)", "headers": [{"key": "X-Frame-Options", "value": "DENY"}, {"key": "X-Content-Type-Options", "value": "nosniff"}, {"key": "Referrer-Policy", "value": "strict-origin-when-cross-origin"}]}], "redirects": [{"source": "/:path*", "has": [{"type": "host", "value": "www.alsahla-ex.com"}], "destination": "https://alsahla-ex.com/:path*", "permanent": true}]}
