@@ -66,6 +66,12 @@ json.dump({"name": f"{NAME} — حسابداری صرافی", "short_name": SHOR
                      {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
                      {"src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}]},
           open(os.path.join(OUT, 'manifest.webmanifest'), 'w', encoding='utf-8'), ensure_ascii=False)
+# smart camera page: same page, Sahla's tables
+cam_src, cam_out = os.path.join(ROOT, 'camera'), os.path.join(OUT, 'camera')
+shutil.rmtree(cam_out, ignore_errors=True); shutil.copytree(cam_src, cam_out)
+cam = open(os.path.join(cam_out, 'index.html'), encoding='utf-8').read()
+cam = rep(cam, "window.__CAM = { docs:'docs', members:'members' };", "window.__CAM = { docs:'sahla_docs', members:'sahla_members' };")
+open(os.path.join(cam_out, 'index.html'), 'w', encoding='utf-8').write(cam)
 vj = json.load(open(os.path.join(ROOT, 'vercel.json')))
 vj.pop('redirects', None)
 vj['redirects'] = [{"source": "/:path*", "has": [{"type": "host", "value": "www.alsahla-ex.com"}],

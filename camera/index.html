@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>چشم صرافی — دوربین هوشمند</title>
+<meta name="theme-color" content="#0b1116">
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{--bg:#0b1116;--panel:#111a21;--line:#22303a;--ink:#e8eef2;--mute:#8da0ad;--ok:#22c58b;--warn:#f2b13a;--bad:#ef4b4b;--cy:#3fd6d0;--acc:#e0a33a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Vazirmatn,Tahoma,system-ui,sans-serif}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:9px 14px;min-height:42px}
+button.on{background:var(--acc);border-color:var(--acc);color:#111;font-weight:700}
+button.pri{background:var(--ok);border-color:var(--ok);color:#06150f;font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+select,input{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;font-size:16px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hud{position:sticky;top:0;z-index:5;background:#0b1116ee;backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+.hud .r1{display:flex;align-items:center;gap:12px;padding:10px 0;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;font-weight:800;letter-spacing:.2px}
+.brand b{color:var(--cy)}
+.cam{margin-inline-start:auto;display:flex;gap:14px;align-items:center;color:var(--mute);font-size:13px;direction:ltr}
+.live{display:inline-flex;align-items:center;gap:6px}.live i{width:9px;height:9px;border-radius:50%;background:var(--mute)}.live.on i{background:var(--bad);box-shadow:0 0 0 4px #ef4b4b33}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding-bottom:10px}
+.m{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px}
+.m small{display:block;color:var(--mute);font-size:12px}.m strong{font-size:22px;font-variant-numeric:tabular-nums}
+.m.bad strong{color:var(--bad)}.m.warn strong{color:var(--warn)}.m.ok strong{color:var(--ok)}
+@media(max-width:600px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.m strong{font-size:19px}}
+</style>
+<header class="hud">
+ <div class="wrap">
+  <div class="r1">
+   <div class="brand"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3fd6d0" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>چشم <b>صرافی</b></span></div>
+   <span id="shop" style="color:var(--mute);font-size:13px"></span>
+   <a href="/" style="color:var(--cy);font-size:13px;text-decoration:none">← بازگشت به برنامه</a>
+   <div class="cam"><span id="camName">COUNTER 01</span><span id="clock">--:--:--</span><span class="live" id="live"><i></i><span>LIVE</span></span></div>
+  </div>
+  <div class="metrics">
+   <div class="m" id="mWait"><small>مشتری در انتظار</small><strong id="vWait">۰</strong></div>
+   <div class="m" id="mStaff"><small>پشت باجه</small><strong id="vStaff">—</strong></div>
+   <div class="m" id="mMax"><small>بیشترین انتظار الان</small><strong id="vMax">۰:۰۰</strong></div>
+   <div class="m"><small>مراجعهٔ امروز</small><strong id="vToday">۰</strong></div>
+  </div>
+ </div>
+</header>
+
+<style>
+.stage{padding:14px 0}
+.cap{min-height:34px;text-align:center;font-size:20px;font-weight:800;margin:0 0 10px;transition:color .2s}
+.cap.bad{color:var(--bad)}.cap.warn{color:var(--warn)}.cap.ok{color:var(--ok)}
+.view{position:relative;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;max-height:72vh;margin-inline:auto}
+.view video,.view canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.view canvas{touch-action:none}
+.start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;background:radial-gradient(circle at 50% 40%,#13222c,#06090c)}
+.start p{max-width:520px;color:var(--mute);margin:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;align-items:center}
+.tools .sp{flex:1}
+.hint{color:var(--mute);font-size:13px;margin-top:6px;min-height:20px}
+</style>
+<section class="stage wrap">
+ <p class="cap" id="cap">دوربین را روشن کنید</p>
+ <div class="view" id="view">
+  <video id="vid" playsinline muted></video>
+  <canvas id="cv"></canvas>
+  <div class="start" id="start">
+   <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3fd6d0" stroke-width="1.6"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+   <strong style="font-size:20px">دوربین هوشمند صرافی</strong>
+   <p>مشتریان منتظر، زمان انتظار و حضور پشت باجه را زنده می‌شمارد و هشدار می‌دهد. پردازش فقط روی همین دستگاه انجام می‌شود؛ تصویری ضبط یا ارسال نمی‌شود و چهره‌ای شناسایی نمی‌شود.</p>
+   <div class="tools" style="justify-content:center"><select id="camSel" aria-label="انتخاب دوربین"><option value="">دوربین پیش‌فرض</option></select><button class="pri" id="go">روشن کردن دوربین</button></div>
+   <div class="hint" id="startMsg"></div>
+  </div>
+ </div>
+ <div class="tools">
+  <button data-z="wait" id="zWait">ناحیهٔ انتظار مشتری</button>
+  <button data-z="staff" id="zStaff">ناحیهٔ پشت باجه</button>
+  <button data-z="safe" id="zSafe">ناحیهٔ گاوصندوق</button>
+  <button id="zDone" hidden>پایان ناحیه</button>
+  <button id="zClear">پاک کردن ناحیه‌ها</button>
+  <span class="sp"></span>
+  <button id="mute" aria-pressed="false">صدای هشدار: روشن</button>
+  <button id="stop" hidden>خاموش کردن دوربین</button>
+ </div>
+ <div class="hint" id="hint">برای شروع، دوربین را روشن کنید و ناحیهٔ انتظار مشتری و پشت باجه را روی تصویر بکشید (روی گوشه‌ها بزنید، سپس «پایان ناحیه»).</div>
+</section>
+
+<style>
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;padding-bottom:28px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.card h2{margin:0 0 10px;font-size:17px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:120px;border-bottom:1px solid var(--line);padding-top:6px}
+.bars div{flex:1;background:var(--cy);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars div.now{background:var(--acc)}
+.hours{display:flex;gap:4px;font-size:11px;color:var(--mute);direction:ltr}.hours span{flex:1;text-align:center}
+.kv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.kv div{background:#0b1116;border:1px solid var(--line);border-radius:10px;padding:8px 10px}.kv small{display:block;color:var(--mute);font-size:12px}.kv b{font-size:18px;font-variant-numeric:tabular-nums}
+.log{list-style:none;margin:0;padding:0;max-height:300px;overflow:auto}
+.log li{display:flex;gap:10px;padding:7px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.log time{color:var(--mute);direction:ltr;font-variant-numeric:tabular-nums;flex:none}
+.log .bad{color:var(--bad)}.log .warn{color:var(--warn)}.log .ok{color:var(--ok)}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.set label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}
+@media(max-width:500px){.set{grid-template-columns:minmax(0,1fr)}.kv{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<section class="wrap grid">
+ <div class="card">
+  <h2>مراجعهٔ امروز به تفکیک ساعت</h2>
+  <div class="bars" id="bars"></div>
+  <div class="hours" id="hours"></div>
+  <div class="kv">
+   <div><small>مراجعه‌کننده</small><b id="sVisits">۰</b></div>
+   <div><small>میانگین انتظار</small><b id="sAvg">—</b></div>
+   <div><small>بیشترین انتظار</small><b id="sMax">—</b></div>
+  </div>
+  <p class="hint" id="saveMsg"></p>
+ </div>
+ <div class="card">
+  <h2>هشدارهای امروز</h2>
+  <ul class="log" id="log"><li><span style="color:var(--mute)">هنوز هشداری نیست.</span></li></ul>
+ </div>
+ <div class="card" style="grid-column:1/-1">
+  <h2>تنظیمات هشدار</h2>
+  <div class="set">
+   <label>نام این دوربین<input id="cName" value="باجه ۱" maxlength="30"></label>
+   <label>هشدار وقتی مشتری بیش از این منتظر بماند (دقیقه)<input id="cWait" type="number" min="1" max="60" value="5"></label>
+   <label>هشدار وقتی تعداد مشتریان منتظر از این بیشتر شود<input id="cQueue" type="number" min="1" max="30" value="4"></label>
+   <label>هشدار «باجه خالی» بعد از چند ثانیه نبودِ کارمند در حالی که مشتری هست<input id="cEmpty" type="number" min="5" max="600" value="30"></label>
+   <label>گاوصندوق: هر حضوری هشدار بدهد در ساعت‌های<select id="cSafe"><option value="always">همیشه</option><option value="after">فقط خارج از ساعت کاری</option><option value="off">هیچ‌وقت</option></select></label>
+   <label>ساعت کاری (برای گاوصندوق)<input id="cHours" value="08:00-20:00" style="direction:ltr;text-align:right"></label>
+  </div>
+  <p class="hint">نکته: یک گوشی یا لپ‌تاپ قدیمی را با شارژر روبه‌روی سالن بگذارید و این صفحه را رویش باز نگه دارید. دوربین‌های مداربستهٔ IP مستقیماً در مرورگر باز نمی‌شوند.</p>
+ </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* which database tables this copy of the page uses (the «خدمات السهله» build swaps these) */
+window.__CAM = { docs:'docs', members:'members' };
+</script>
+<script type="module">
+{
+const $ = id => document.getElementById(id);
+const fa = n => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+const mmss = s => { s = Math.max(0, Math.round(s)); return fa(Math.floor(s/60) + ':' + String(s%60).padStart(2,'0')); };
+const pad = n => String(n).padStart(2,'0');
+const today = () => { const d = new Date(); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
+const LS = { get(k,d){ try{ const v = localStorage.getItem('cam_'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } }, set(k,v){ try{ localStorage.setItem('cam_'+k, JSON.stringify(v)); }catch(e){} } };
+
+/* ---------- settings ---------- */
+const cfg = Object.assign({ name:'باجه ۱', wait:5, queue:4, empty:30, safe:'always', hours:'08:00-20:00', muted:false, zones:{} }, LS.get('cfg', {}));
+const fields = { cName:'name', cWait:'wait', cQueue:'queue', cEmpty:'empty', cSafe:'safe', cHours:'hours' };
+for (const [id,k] of Object.entries(fields)) { $(id).value = cfg[k]; $(id).addEventListener('change', e => { cfg[k] = e.target.type==='number' ? Math.max(+e.target.min||0, +e.target.value||0) : e.target.value; LS.set('cfg', cfg); paintName(); }); }
+const paintName = () => { $('camName').textContent = cfg.name; };
+paintName();
+const muteBtn = $('mute');
+const paintMute = () => { muteBtn.textContent = 'صدای هشدار: ' + (cfg.muted ? 'خاموش' : 'روشن'); muteBtn.setAttribute('aria-pressed', String(cfg.muted)); };
+muteBtn.onclick = () => { cfg.muted = !cfg.muted; LS.set('cfg', cfg); paintMute(); };
+paintMute();
+setInterval(() => { const d = new Date(); $('clock').textContent = pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); }, 1000);
+
+/* ---------- account (same sign-in as the accounting app; optional) ---------- */
+let sb = null, signedIn = false;
+try {
+  sb = window.supabase.createClient('https://mtatozwppyixdtfjiekp.supabase.co', 'sb_publishable_n6Qrv6Ok4ikYVVFNc4jeCg_VIiJLHmU', { auth:{ persistSession:true, autoRefreshToken:true } });
+  sb.auth.getSession().then(async ({ data:{ session } }) => {
+    if (!session) { $('saveMsg').innerHTML = 'آمار فقط روی همین دستگاه نگه داشته می‌شود. برای ذخیرهٔ آنلاین، اول در <a href="/" style="color:var(--cy)">برنامهٔ حسابداری</a> وارد شوید.'; return; }
+    const { data:m } = await sb.from(window.__CAM.members).select('active').eq('uid', session.user.id).maybeSingle();
+    if (!m || !m.active) return;
+    signedIn = true;
+    const { data:s } = await sb.from(window.__CAM.docs).select('data').eq('col','app').eq('id','settings').maybeSingle();
+    if (s?.data?.shop) $('shop').textContent = '— ' + s.data.shop;
+    $('saveMsg').textContent = 'آمار روزانه در حساب صرافی ذخیره می‌شود.';
+    loadDay();
+  });
+} catch (e) { sb = null; }
+
+/* ---------- daily stats ---------- */
+let day = { date: today(), visits:0, waits:[], hours:Array(24).fill(0), events:[] };
+const local = LS.get('day', null); if (local && local.date === day.date) day = local;
+const camKey = () => today() + '_' + cfg.name.replace(/[^\p{L}\p{N}]+/gu,'-').slice(0,30);
+async function loadDay(){ if (!signedIn) return; const { data } = await sb.from(window.__CAM.docs).select('data').eq('col','camstats').eq('id',camKey()).maybeSingle();
+  if (data?.data && data.data.date === day.date) { const r = data.data; if ((r.visits||0) > day.visits) day = { ...day, ...r, hours: r.hours || day.hours, waits: r.waits || [], events: r.events || [] }; } paintStats(); paintLog(); }
+let saveT = null;
+function saveDay(){ LS.set('day', day); clearTimeout(saveT); saveT = setTimeout(async () => { if (!signedIn) return;
+  const d = { ...day, cam: cfg.name, waits: day.waits.slice(-400), events: day.events.slice(-150), updatedAt: Date.now() };
+  const { error } = await sb.from(window.__CAM.docs).upsert({ col:'camstats', id:camKey(), data:d }); if (error) $('saveMsg').textContent = 'ذخیرهٔ آنلاین انجام نشد؛ آمار روی همین دستگاه می‌ماند.'; }, 4000); }
+function rollDay(){ if (day.date !== today()) { day = { date: today(), visits:0, waits:[], hours:Array(24).fill(0), events:[] }; paintStats(); paintLog(); } }
+
+function paintStats(){
+  const h = new Date().getHours(), mx = Math.max(1, ...day.hours);
+  $('bars').innerHTML = day.hours.map((v,i) => `<div class="${i===h?'now':''}" style="height:${v/mx*100}%" title="${fa(i)}:00 — ${fa(v)}"></div>`).join('');
+  $('hours').innerHTML = day.hours.map((_,i) => `<span>${i%3===0?i:''}</span>`).join('');
+  $('sVisits').textContent = fa(day.visits); $('vToday').textContent = fa(day.visits);
+  const w = day.waits; $('sAvg').textContent = w.length ? mmss(w.reduce((a,b)=>a+b,0)/w.length) : '—'; $('sMax').textContent = w.length ? mmss(Math.max(...w)) : '—';
+}
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function paintLog(){ const L = day.events.slice(-60).reverse(); $('log').innerHTML = L.length ? L.map(e => `<li><time>${esc(e.t)}</time><span class="${esc(e.k)}">${esc(e.m)}</span></li>`).join('') : '<li><span style="color:var(--mute)">هنوز هشداری نیست.</span></li>'; }
+paintStats(); paintLog();
+
+/* ---------- alerts ---------- */
+let ac = null;
+function beep(kind){ if (cfg.muted) return; try { ac = ac || new AudioContext(); const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = kind==='bad' ? 880 : 660; o.connect(g); g.connect(ac.destination); g.gain.setValueAtTime(.0001, ac.currentTime); g.gain.exponentialRampToValueAtTime(.25, ac.currentTime+.02); g.gain.exponentialRampToValueAtTime(.0001, ac.currentTime+.35); o.start(); o.stop(ac.currentTime+.4); } catch(e){} }
+const lastAlert = {};
+function alertOnce(key, msg, kind='warn', every=120){ const now = Date.now(); if (lastAlert[key] && now - lastAlert[key] < every*1000) return; lastAlert[key] = now;
+  const d = new Date(); day.events.push({ t: pad(d.getHours())+':'+pad(d.getMinutes()), m: msg, k: kind }); paintLog(); saveDay(); beep(kind); }
+
+/* ---------- zones ---------- */
+const Z = { wait:{ name:'انتظار مشتری', color:'#f2b13a' }, staff:{ name:'پشت باجه', color:'#22c58b' }, safe:{ name:'گاوصندوق', color:'#ef4b4b' } };
+let drawing = null, pts = [];
+const zBtns = { wait:$('zWait'), staff:$('zStaff'), safe:$('zSafe') };
+for (const [z,b] of Object.entries(zBtns)) b.onclick = () => { drawing = z; pts = []; Object.values(zBtns).forEach(x => x.classList.toggle('on', x===b)); $('zDone').hidden = false; $('hint').textContent = `روی تصویر، گوشه‌های «${Z[z].name}» را یکی‌یکی بزنید و بعد «پایان ناحیه».`; };
+$('zDone').onclick = () => { if (drawing && pts.length >= 3) { cfg.zones[drawing] = pts.slice(); LS.set('cfg', cfg); } drawing = null; pts = []; Object.values(zBtns).forEach(x => x.classList.remove('on')); $('zDone').hidden = true; hintZones(); };
+$('zClear').onclick = () => { cfg.zones = {}; LS.set('cfg', cfg); hintZones(); };
+function hintZones(){ const miss = ['wait','staff'].filter(z => !cfg.zones[z]).map(z => Z[z].name); $('hint').textContent = miss.length ? `هنوز ناحیهٔ ${miss.join(' و ')} کشیده نشده. بدون ناحیه، همهٔ تصویر «انتظار مشتری» حساب می‌شود.` : 'ناحیه‌ها آماده‌اند. شمارش و هشدار فعال است.'; }
+
+const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
+// map between screen and video coordinates (object-fit: contain)
+function frame(){ const W = cv.clientWidth, H = cv.clientHeight, vw = vid.videoWidth || 16, vh = vid.videoHeight || 9; const s = Math.min(W/vw, H/vh); return { W, H, s, ox:(W - vw*s)/2, oy:(H - vh*s)/2, vw, vh }; }
+cv.addEventListener('pointerdown', e => { if (!drawing) return; const r = cv.getBoundingClientRect(), f = frame(); const x = (e.clientX - r.left - f.ox) / (f.vw*f.s), y = (e.clientY - r.top - f.oy) / (f.vh*f.s); if (x<0||y<0||x>1||y>1) return; pts.push([x,y]); });
+function inPoly(p, poly){ let c = false; for (let i=0, j=poly.length-1; i<poly.length; j=i++) { const [xi,yi] = poly[i], [xj,yj] = poly[j]; if ((yi>p[1]) !== (yj>p[1]) && p[0] < (xj-xi)*(p[1]-yi)/(yj-yi)+xi) c = !c; } return c; }
+function zoneOf(p){ for (const z of ['safe','staff','wait']) if (cfg.zones[z] && inPoly(p, cfg.zones[z])) return z; return cfg.zones.wait ? null : 'wait'; }
+
+/* ---------- tracking: match each detection to the closest person from the last frames ---------- */
+let tracks = [], nextId = 1;
+function track(boxes, now){
+  const used = new Set();
+  for (const t of tracks) { let best = -1, bd = 0.12; boxes.forEach((b,i) => { if (used.has(i)) return; const d = Math.hypot(b.cx - t.cx, b.cy - t.cy); if (d < bd) { bd = d; best = i; } });
+    if (best >= 0) { const b = boxes[best]; used.add(best); Object.assign(t, b, { seen: now }); } }
+  boxes.forEach((b,i) => { if (!used.has(i)) tracks.push({ id: nextId++, ...b, born: now, seen: now, waitFrom: null, counted: false }); });
+  // people who left
+  tracks = tracks.filter(t => { if (now - t.seen < 2500) return true; if (t.counted && t.waitFrom) { const w = (t.seen - t.waitFrom)/1000; if (w > 5) { day.waits.push(Math.round(w)); paintStats(); saveDay(); } } return false; });
+  for (const t of tracks) { const z = zoneOf([t.cx, t.fy]); t.zone = z;
+    if (z === 'wait') { if (!t.waitFrom) t.waitFrom = now; if (!t.counted && now - t.waitFrom > 2500) { t.counted = true; day.visits++; day.hours[new Date().getHours()]++; paintStats(); saveDay(); } }
+  }
+}
+
+/* ---------- detection loop ---------- */
+let human = null, stream = null, running = false, emptySince = null;
+async function loadModel(){ $('startMsg').textContent = 'در حال آماده کردن مدل تشخیص (یک بار، حدود ۶ مگابایت)…';
+  const { default: Human } = await import('./human.esm.js');
+  human = new Human({ modelBasePath: new URL('./models/', location.href).href, backend: 'webgl', cacheSensitivity: 0, debug: false,
+    face:{ enabled:false }, body:{ enabled:false }, hand:{ enabled:false }, gesture:{ enabled:false }, segmentation:{ enabled:false }, filter:{ enabled:false },
+    object:{ enabled:true, modelPath:'centernet.json', minConfidence:0.24, iouThreshold:0.4, maxDetected:40, skipFrames:0, skipTime:0 } });
+  await human.load(); await human.warmup(); }
+
+async function listCams(){ try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); const sel = $('camSel'), cur = LS.get('camId','');
+  sel.innerHTML = '<option value="">دوربین پیش‌فرض</option>' + ds.map((d,i) => `<option value="${esc(d.deviceId)}" ${d.deviceId===cur?'selected':''}>${esc(d.label || ('دوربین '+(i+1)))}</option>`).join(''); } catch(e){} }
+listCams();
+
+$('go').onclick = async () => {
+  const msg = $('startMsg'); $('go').disabled = true;
+  try {
+    const id = $('camSel').value; LS.set('camId', id);
+    stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId:{ exact:id }, width:{ ideal:1280 } } : { facingMode:'environment', width:{ ideal:1280 } }, audio:false });
+    vid.srcObject = stream; await vid.play(); listCams();
+    if (!human) await loadModel();
+    $('start').hidden = true; $('stop').hidden = false; $('live').classList.add('on'); running = true; hintZones(); loop();
+  } catch (e) {
+    msg.textContent = e?.name === 'NotAllowedError' ? 'اجازهٔ دوربین داده نشد. از تنظیمات مرورگر اجازهٔ دوربین را برای این سایت روشن کنید.' : e?.name === 'NotFoundError' ? 'دوربینی پیدا نشد.' : 'روشن کردن دوربین ممکن نشد: ' + (e?.message || e);
+  } finally { $('go').disabled = false; }
+};
+$('stop').onclick = () => { running = false; stream?.getTracks().forEach(t => t.stop()); stream = null; vid.srcObject = null; $('start').hidden = false; $('stop').hidden = true; $('live').classList.remove('on'); setCap('دوربین خاموش است', ''); };
+function setCap(t, k){ const c = $('cap'); c.textContent = t; c.className = 'cap ' + (k||''); }
+function setM(id, v, k){ $(id).querySelector('strong').textContent = v; $(id).className = 'm ' + (k||''); }
+
+function workHours(){ const m = /^(\d\d?):(\d\d)-(\d\d?):(\d\d)$/.exec(cfg.hours.trim()); if (!m) return true; const d = new Date(), n = d.getHours()*60 + d.getMinutes(), a = +m[1]*60 + +m[2], b = +m[3]*60 + +m[4]; return a <= b ? (n >= a && n < b) : (n >= a || n < b); }
+
+async function loop(){
+  if (!running) return;
+  const t0 = performance.now();
+  try {
+    rollDay();
+    const res = await human.detect(vid);
+    const now = Date.now();
+    const people = (res.object || []).filter(o => o.label === 'person').map(o => { const [x,y,w,h] = o.boxRaw; return { x, y, w, h, cx: x + w/2, cy: y + h/2, fy: y + h*0.9, score: o.score }; });
+    track(people, now);
+    analyse(now);
+  } catch (e) { console.warn(e); }
+  draw();
+  const dt = performance.now() - t0; setTimeout(() => requestAnimationFrame(loop), Math.max(0, 180 - dt));
+}
+
+function analyse(now){
+  const live = tracks.filter(t => now - t.seen < 800);
+  const waiting = live.filter(t => t.zone === 'wait' && t.waitFrom && now - t.waitFrom > 1500);
+  const staff = live.filter(t => t.zone === 'staff');
+  const safe = live.filter(t => t.zone === 'safe');
+  const maxW = waiting.reduce((m,t) => Math.max(m, (now - t.waitFrom)/1000), 0);
+  setM('mWait', fa(waiting.length), waiting.length > cfg.queue ? 'bad' : waiting.length ? 'warn' : 'ok');
+  setM('mStaff', cfg.zones.staff ? (staff.length ? fa(staff.length) + ' نفر' : 'خالی') : '—', cfg.zones.staff ? (staff.length ? 'ok' : waiting.length ? 'bad' : '') : '');
+  setM('mMax', mmss(maxW), maxW > cfg.wait*60 ? 'bad' : maxW > cfg.wait*30 ? 'warn' : '');
+  if (cfg.zones.staff && waiting.length && !staff.length) { emptySince = emptySince || now; } else emptySince = null;
+  const safeOn = cfg.safe === 'always' || (cfg.safe === 'after' && !workHours());
+  if (cfg.zones.safe && safe.length && safeOn) { setCap('حضور در محدودهٔ گاوصندوق!', 'bad'); alertOnce('safe', 'حضور در محدودهٔ گاوصندوق', 'bad', 60); return; }
+  if (emptySince && now - emptySince > cfg.empty*1000) { setCap(`${fa(waiting.length)} مشتری منتظرند… باجه خالی است!`, 'bad'); alertOnce('empty', `باجه خالی، ${fa(waiting.length)} مشتری منتظر`, 'bad', 180); return; }
+  if (maxW > cfg.wait*60) { setCap(`مشتری ${mmss(maxW)} است که منتظر مانده`, 'bad'); alertOnce('wait', `انتظار طولانی: ${mmss(maxW)}`, 'warn', 300); return; }
+  if (waiting.length > cfg.queue) { setCap(`صف شلوغ شد: ${fa(waiting.length)} نفر`, 'warn'); alertOnce('queue', `صف ${fa(waiting.length)} نفره`, 'warn', 300); return; }
+  if (waiting.length) setCap(`${fa(waiting.length)} مشتری در انتظار${staff.length ? ' — باجه فعال' : ''}`, 'warn');
+  else setCap(staff.length ? 'سالن آرام است — باجه فعال' : 'سالن خالی است', 'ok');
+}
+
+function draw(){
+  const dpr = devicePixelRatio || 1, f = frame();
+  if (cv.width !== Math.round(f.W*dpr) || cv.height !== Math.round(f.H*dpr)) { cv.width = Math.round(f.W*dpr); cv.height = Math.round(f.H*dpr); }
+  ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,f.W,f.H);
+  const P = ([x,y]) => [f.ox + x*f.vw*f.s, f.oy + y*f.vh*f.s];
+  ctx.font = '600 13px Vazirmatn, Tahoma, sans-serif'; ctx.textBaseline = 'top';
+  const zones = { ...cfg.zones }; if (drawing && pts.length) zones._d = pts;
+  for (const [z, poly] of Object.entries(zones)) { if (!poly?.length) continue; const col = z === '_d' ? '#3fd6d0' : Z[z].color;
+    ctx.beginPath(); poly.forEach((p,i) => { const [x,y] = P(p); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }); if (z !== '_d') ctx.closePath();
+    ctx.fillStyle = col + '22'; if (z !== '_d') ctx.fill(); ctx.setLineDash([7,5]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
+    if (z === '_d') poly.forEach(p => { const [x,y] = P(p); ctx.beginPath(); ctx.arc(x,y,5,0,7); ctx.fillStyle = col; ctx.fill(); });
+    else { const [x,y] = P(poly[0]); tag(Z[z].name, x, y, col); } }
+  const now = Date.now();
+  for (const t of tracks) { if (now - t.seen > 800) continue; const [x,y] = P([t.x, t.y]); const w = t.w*f.vw*f.s, h = t.h*f.vh*f.s;
+    let col = '#3fd6d0', label = '';
+    if (t.zone === 'staff') { col = '#22c58b'; label = 'کارمند'; }
+    else if (t.zone === 'safe') { col = '#ef4b4b'; label = 'گاوصندوق'; }
+    else if (t.zone === 'wait' && t.waitFrom) { const s = (now - t.waitFrom)/1000; col = s > cfg.wait*60 ? '#ef4b4b' : s > cfg.wait*30 ? '#f2b13a' : '#3fd6d0'; label = 'منتظر ' + mmss(s); }
+    corners(x, y, w, h, col); if (label) tag(label, x + w, y - 22, col, true); }
+}
+function corners(x,y,w,h,c){ const k = Math.min(18, w/3, h/3); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath();
+  [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([a,b,sx,sy]) => { ctx.moveTo(a, b + sy*k); ctx.lineTo(a, b); ctx.lineTo(a + sx*k, b); }); ctx.stroke(); }
+function tag(text, x, y, c, right){ const w = ctx.measureText(text).width + 12; const X = right ? x - w : x; const Y = Math.max(2, y);
+  ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, w, 20, 5) : ctx.rect(X, Y, w, 20); ctx.fill(); ctx.fillStyle = '#081014'; ctx.textAlign = 'left'; ctx.fillText(text, X + 6, Y + 3); }
+new ResizeObserver(draw).observe(cv);
+}
+</script>
+</body>
+</html>
