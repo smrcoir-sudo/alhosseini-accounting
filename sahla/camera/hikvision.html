@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>اتصال دوربین Hikvision — چشم صرافی</title>
+<link rel="icon" href="/icons/icon-192.png">
+<style>
+:root{--bg:#0b1116;--panel:#111a21;--line:#22303a;--ink:#e8eef2;--mute:#8da0ad;--cy:#3fd6d0;--ok:#22c58b;--warn:#f2b13a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.8 Vazirmatn,Tahoma,system-ui,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:30px;line-height:1.2;margin:8px 0 6px}
+h2{font-size:19px;margin:0 0 6px}
+a{color:var(--cy)}
+.lead{color:var(--mute);margin:0 0 20px}
+ol.steps{list-style:none;padding:0;margin:0;counter-reset:s}
+ol.steps>li{counter-increment:s;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 14px 16px;margin-bottom:12px;position:relative;padding-inline-start:58px}
+ol.steps>li::before{content:counter(s);position:absolute;inset-inline-start:14px;top:14px;width:32px;height:32px;border-radius:50%;background:var(--cy);color:#06141a;font-weight:800;display:grid;place-items:center}
+code,pre{direction:ltr;text-align:left;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+code{background:#0b1116;border:1px solid var(--line);border-radius:6px;padding:1px 6px;overflow-wrap:anywhere}
+pre{background:#060a0d;border:1px solid var(--line);border-radius:10px;padding:12px;overflow-x:auto;margin:8px 0 0;white-space:pre}
+.note{border-inline-start:3px solid var(--warn);padding:6px 12px;background:#f2b13a14;border-radius:8px;font-size:14px;margin-top:8px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px}
+.form label{display:flex;flex-direction:column;font-size:13px;color:var(--mute)}
+input,select,button{font:inherit;color:inherit;font-size:16px;background:#0b1116;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px}
+input{direction:ltr;text-align:left}
+button{background:var(--ok);border-color:var(--ok);color:#06150f;font-weight:700;cursor:pointer}
+button.sec{background:var(--panel);color:var(--ink);border-color:var(--line);font-weight:500}
+@media(max-width:560px){.form{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+ <a href="/camera/">← بازگشت به چشم صرافی</a>
+ <h1>اتصال دوربین‌های Hikvision</h1>
+ <p class="lead">مرورگر نمی‌تواند تصویر دوربین مداربسته (RTSP) را مستقیم باز کند؛ برای همین روی یک کامپیوتر ویندوزی مغازه، که به همان شبکهٔ دستگاه ضبط (NVR) وصل است، برنامهٔ کوچک و رایگان <b>go2rtc</b> را روشن می‌کنیم. تصویر از دوربین به همین کامپیوتر می‌آید و همان‌جا بررسی می‌شود؛ چیزی به اینترنت فرستاده نمی‌شود.</p>
+
+ <ol class="steps">
+  <li>
+   <h2>کیفیت «زیرجریان» دوربین را سبک کنید</h2>
+   در صفحهٔ وب دستگاه ضبط (آدرس IP آن در مرورگر) یا برنامهٔ iVMS-4200 بروید به
+   <b>Configuration ← Video/Audio ← Video</b>، نوع جریان را <b>Sub Stream</b> بگذارید و:
+   رزولوشن <code>640×480</code> یا <code>704×576</code>، فریم‌ریت <code>6</code> تا <code>10</code>، و اگر گزینه هست، کدک <b>MJPEG</b>.
+   <div class="note">اگر کدک MJPEG در فهرست نبود (فقط H.264/H.265)، اشکالی ندارد؛ فقط در مرحلهٔ ۲ برنامهٔ ffmpeg را هم بگذارید.</div>
+  </li>
+  <li>
+   <h2>go2rtc را دانلود کنید</h2>
+   از صفحهٔ رسمی <a href="https://github.com/AlexxIT/go2rtc/releases/latest">github.com/AlexxIT/go2rtc/releases</a> فایل <code>go2rtc_win64.zip</code> را بگیرید و در پوشهٔ <code>C:\go2rtc</code> باز کنید.<br>
+   اگر کدک دوربین H.264 است: از <a href="https://www.gyan.dev/ffmpeg/builds/">gyan.dev/ffmpeg/builds</a> نسخهٔ <b>essentials</b> را بگیرید و فقط فایل <code>ffmpeg.exe</code> (داخل پوشهٔ bin) را کنار <code>go2rtc.exe</code> بگذارید.
+  </li>
+  <li>
+   <h2>فایل تنظیمات را بسازید</h2>
+   این فرم فقط روی همین صفحه کار می‌کند و رمز را جایی نمی‌فرستد یا ذخیره نمی‌کند. فایل ساخته‌شده را با نام <code>go2rtc.yaml</code> کنار <code>go2rtc.exe</code> بگذارید.
+   <div class="form">
+    <label>آدرس IP دستگاه ضبط (NVR)<input id="ip" value="192.168.1.64" inputmode="decimal"></label>
+    <label>تعداد دوربین‌ها<input id="n" type="number" min="1" max="32" value="4"></label>
+    <label>نام کاربری دستگاه<input id="u" value="admin" autocomplete="off"></label>
+    <label>رمز دستگاه<input id="p" type="password" autocomplete="off"></label>
+    <label>نوع اتصال<select id="kind"><option value="nvr">دستگاه ضبط NVR/DVR (چند کانال)</option><option value="cam">یک دوربین IP مستقیم</option></select></label>
+    <label>&nbsp;<span style="display:flex;gap:8px"><button type="button" id="mk">ساخت و دانلود go2rtc.yaml</button><button type="button" class="sec" id="cp">کپی</button></span></label>
+   </div>
+   <pre id="out"></pre>
+   <div class="note">در هر کانال، عدد آخر «02» یعنی زیرجریان سبک (مثلاً کانال ۳ = <code>302</code>). اسم کانال‌ها (cam1، cam2…) را بعداً می‌توانید در فایل به «baje1» یا «salon» عوض کنید.</div>
+  </li>
+  <li>
+   <h2>go2rtc را اجرا کنید</h2>
+   روی <code>go2rtc.exe</code> دو بار بزنید (اگر ویندوز هشدار داد، «More info ← Run anyway»). سپس در Chrome همین کامپیوتر <code>http://127.0.0.1:1984</code> را باز کنید؛ باید کانال‌ها را ببینید و با زدن روی هر کدام تصویرش بیاید.<br>
+   برای روشن شدن خودکار با ویندوز: کلیدهای <code>Win+R</code> را بزنید، <code>shell:startup</code> را بنویسید و یک میان‌بر از go2rtc.exe در آن پوشه بگذارید.
+  </li>
+  <li>
+   <h2>در چشم صرافی وصل کنید</h2>
+   در همین کامپیوتر <a href="/camera/">صفحهٔ چشم صرافی</a> را باز کنید، منبع تصویر را «دوربین مداربسته (Hikvision)» بگذارید، کانال را انتخاب کنید و «روشن کردن دوربین» را بزنید. اگر Chrome پرسید «اجازهٔ دسترسی به دستگاه‌های شبکهٔ محلی»، <b>Allow</b> را بزنید.<br>
+   برای هر دوربین یک زبانهٔ (Tab) جدا باز کنید؛ هر زبانه نام و ناحیه‌های خودش را نگه می‌دارد.
+  </li>
+ </ol>
+ <p class="lead" style="margin-top:18px">امنیت: go2rtc فقط روی همین کامپیوتر (<code>127.0.0.1</code>) باز است و از بیرون دیده نمی‌شود. رمز دستگاه فقط داخل فایل go2rtc.yaml روی همین کامپیوتر می‌ماند.</p>
+</main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const enc = s => encodeURIComponent(s);
+  function build(){
+    const ip = $('ip').value.trim() || '192.168.1.64', u = $('u').value.trim() || 'admin', p = $('p').value, n = Math.max(1, Math.min(32, +$('n').value || 1));
+    const auth = enc(u) + ':' + (p ? enc(p) : 'PASSWORD');
+    const lines = ['api:', '  listen: "127.0.0.1:1984"', '  origin: "*"', '', 'streams:'];
+    if ($('kind').value === 'cam') lines.push(`  cam1: rtsp://${auth}@${ip}:554/Streaming/Channels/102`);
+    else for (let i = 1; i <= n; i++) lines.push(`  cam${i}: rtsp://${auth}@${ip}:554/Streaming/Channels/${i}02`);
+    return lines.join('\n') + '\n';
+  }
+  const show = () => { $('out').textContent = build().replace(/:\/\/([^:]+):([^@]+)@/g, (m, a, b) => '://' + a + ':' + (b === 'PASSWORD' ? 'PASSWORD' : '••••') + '@'); };
+  ['ip','n','u','p','kind'].forEach(id => $(id).addEventListener('input', show));
+  $('mk').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([build()], { type:'text/yaml' })); a.download = 'go2rtc.yaml'; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 800); };
+  $('cp').onclick = async () => { try { await navigator.clipboard.writeText(build()); $('cp').textContent = 'کپی شد'; } catch (e) { $('cp').textContent = 'کپی نشد'; } setTimeout(() => $('cp').textContent = 'کپی', 1500); };
+  show();
+}
+</script>
+</body>
+</html>

@@ -70,12 +70,19 @@ select,input{background:var(--panel);border:1px solid var(--line);border-radius:
  <p class="cap" id="cap">دوربین را روشن کنید</p>
  <div class="view" id="view">
   <video id="vid" playsinline muted></video>
+  <canvas id="pic" hidden style="object-fit:contain"></canvas>
   <canvas id="cv"></canvas>
   <div class="start" id="start">
    <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="#3fd6d0" stroke-width="1.6"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
    <strong style="font-size:20px">دوربین هوشمند صرافی</strong>
    <p>مشتریان منتظر، زمان انتظار و حضور پشت باجه را زنده می‌شمارد و هشدار می‌دهد. پردازش فقط روی همین دستگاه انجام می‌شود؛ تصویری ضبط یا ارسال نمی‌شود و چهره‌ای شناسایی نمی‌شود.</p>
-   <div class="tools" style="justify-content:center"><select id="camSel" aria-label="انتخاب دوربین"><option value="">دوربین پیش‌فرض</option></select><button class="pri" id="go">روشن کردن دوربین</button></div>
+   <div class="tools" style="justify-content:center">
+    <select id="srcSel" aria-label="منبع تصویر"><option value="dev">دوربین همین دستگاه</option><option value="hik">دوربین مداربسته (Hikvision)</option></select>
+    <select id="camSel" aria-label="انتخاب دوربین"><option value="">دوربین پیش‌فرض</option></select>
+    <input id="hikUrl" hidden value="http://127.0.0.1:1984" aria-label="نشانی برنامهٔ واسط" style="direction:ltr;width:210px">
+    <select id="hikSel" hidden aria-label="انتخاب کانال"></select>
+    <button class="pri" id="go">روشن کردن دوربین</button></div>
+   <p id="hikHelp" hidden style="font-size:13px">برای دوربین‌های Hikvision، روی کامپیوتر مغازه برنامهٔ واسط رایگان go2rtc باید روشن باشد. <a href="/camera/hikvision.html" style="color:var(--cy)">راهنمای راه‌اندازی</a></p>
    <div class="hint" id="startMsg"></div>
   </div>
  </div>
@@ -224,7 +231,7 @@ function hintZones(){ const miss = ['wait','staff'].filter(z => !cfg.zones[z]).m
 
 const vid = $('vid'), cv = $('cv'), ctx = cv.getContext('2d');
 // map between screen and video coordinates (object-fit: contain)
-function frame(){ const W = cv.clientWidth, H = cv.clientHeight, vw = vid.videoWidth || 16, vh = vid.videoHeight || 9; const s = Math.min(W/vw, H/vh); return { W, H, s, ox:(W - vw*s)/2, oy:(H - vh*s)/2, vw, vh }; }
+function frame(){ const W = cv.clientWidth, H = cv.clientHeight, [vw, vh] = srcSize(); const s = Math.min(W/vw, H/vh); return { W, H, s, ox:(W - vw*s)/2, oy:(H - vh*s)/2, vw, vh }; }
 cv.addEventListener('pointerdown', e => { if (!drawing) return; const r = cv.getBoundingClientRect(), f = frame(); const x = (e.clientX - r.left - f.ox) / (f.vw*f.s), y = (e.clientY - r.top - f.oy) / (f.vh*f.s); if (x<0||y<0||x>1||y>1) return; pts.push([x,y]); });
 function inPoly(p, poly){ let c = false; for (let i=0, j=poly.length-1; i<poly.length; j=i++) { const [xi,yi] = poly[i], [xj,yj] = poly[j]; if ((yi>p[1]) !== (yj>p[1]) && p[0] < (xj-xi)*(p[1]-yi)/(yj-yi)+xi) c = !c; } return c; }
 function zoneOf(p){ for (const z of ['safe','staff','wait']) if (cfg.zones[z] && inPoly(p, cfg.zones[z])) return z; return cfg.zones.wait ? null : 'wait'; }
@@ -255,8 +262,25 @@ async function loadModel(){ $('startMsg').textContent = 'در حال آماده 
 async function listCams(){ try { const ds = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput'); const sel = $('camSel'), cur = LS.get('camId','');
   sel.innerHTML = '<option value="">دوربین پیش‌فرض</option>' + ds.map((d,i) => `<option value="${esc(d.deviceId)}" ${d.deviceId===cur?'selected':''}>${esc(d.label || ('دوربین '+(i+1)))}</option>`).join(''); } catch(e){} }
 listCams();
+const srcSel = $('srcSel'); srcSel.value = LS.get('src','dev'); $('hikUrl').value = LS.get('hikUrl', 'http://127.0.0.1:1984');
+async function listHik(){ const sel = $('hikSel'), base = $('hikUrl').value.replace(/\/+$/,''), cur = LS.get('hikStream','');
+  try { const r = await fetch(base + '/api/streams', { cache:'no-store' }); const j = await r.json(); const names = Object.keys(j || {});
+    sel.innerHTML = names.length ? names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('') : '<option value="">کانالی تعریف نشده</option>'; $('startMsg').textContent = names.length ? `${fa(names.length)} کانال پیدا شد.` : 'برنامهٔ واسط روشن است ولی کانالی در آن تعریف نشده.'; }
+  catch (e) { sel.innerHTML = '<option value="">—</option>'; $('startMsg').textContent = 'برنامهٔ واسط پیدا نشد. go2rtc را روی همین کامپیوتر روشن کنید و دوباره امتحان کنید.'; } }
+function paintSrc(){ const hik = srcSel.value === 'hik'; $('camSel').hidden = hik; $('hikUrl').hidden = !hik; $('hikSel').hidden = !hik; $('hikHelp').hidden = !hik; if (hik) listHik(); else $('startMsg').textContent = ''; }
+srcSel.onchange = () => { LS.set('src', srcSel.value); paintSrc(); };
+$('hikUrl').onchange = () => { LS.set('hikUrl', $('hikUrl').value.trim()); listHik(); };
+paintSrc();
+/* frame source: this device's camera (video) or a Hikvision channel through go2rtc (still frames) */
+const pic = $('pic'), pctx = pic.getContext('2d'); let hik = null;
+function srcSize(){ return hik ? [pic.width || 16, pic.height || 9] : [vid.videoWidth || 16, vid.videoHeight || 9]; }
+async function grab(){ if (!hik) return vid;
+  const r = await fetch(hik.base + '/api/frame.jpeg?src=' + encodeURIComponent(hik.name) + '&t=' + Date.now(), { cache:'no-store' });
+  if (!r.ok) throw new Error('frame ' + r.status); const bmp = await createImageBitmap(await r.blob());
+  if (pic.width !== bmp.width || pic.height !== bmp.height) { pic.width = bmp.width; pic.height = bmp.height; } pctx.drawImage(bmp, 0, 0); hik.fails = 0; return bmp; }
 
 $('go').onclick = async () => {
+  if (srcSel.value === 'hik') return startHik();
   const msg = $('startMsg'); $('go').disabled = true;
   try {
     const id = $('camSel').value; LS.set('camId', id);
@@ -268,7 +292,14 @@ $('go').onclick = async () => {
     msg.textContent = e?.name === 'NotAllowedError' ? 'اجازهٔ دوربین داده نشد. از تنظیمات مرورگر اجازهٔ دوربین را برای این سایت روشن کنید.' : e?.name === 'NotFoundError' ? 'دوربینی پیدا نشد.' : 'روشن کردن دوربین ممکن نشد: ' + (e?.message || e);
   } finally { $('go').disabled = false; }
 };
-$('stop').onclick = () => { running = false; stream?.getTracks().forEach(t => t.stop()); stream = null; vid.srcObject = null; $('start').hidden = false; $('stop').hidden = true; $('live').classList.remove('on'); setCap('دوربین خاموش است', ''); };
+async function startHik(){ const msg = $('startMsg'); const name = $('hikSel').value; if (!name) { msg.textContent = 'اول یک کانال انتخاب کنید (برنامهٔ واسط باید روشن باشد).'; return; }
+  $('go').disabled = true; hik = { base: $('hikUrl').value.replace(/\/+$/,''), name, fails: 0 }; LS.set('hikStream', name);
+  try { await grab(); if (!human) await loadModel(); vid.hidden = true; pic.hidden = false;
+    if (cfg.name === 'باجه ۱') { cfg.name = name; $('cName').value = name; LS.set('cfg', cfg); paintName(); }
+    $('start').hidden = true; $('stop').hidden = false; $('live').classList.add('on'); running = true; hintZones(); loop(); }
+  catch (e) { hik = null; msg.textContent = 'تصویر این کانال گرفته نشد. اگر تصویر کانال H.264 است، ffmpeg هم باید کنار go2rtc باشد (راهنما را ببینید).'; }
+  finally { $('go').disabled = false; } }
+$('stop').onclick = () => { running = false; hik = null; pic.hidden = true; vid.hidden = false; stream?.getTracks().forEach(t => t.stop()); stream = null; vid.srcObject = null; $('start').hidden = false; $('stop').hidden = true; $('live').classList.remove('on'); setCap('دوربین خاموش است', ''); };
 function setCap(t, k){ const c = $('cap'); c.textContent = t; c.className = 'cap ' + (k||''); }
 function setM(id, v, k){ $(id).querySelector('strong').textContent = v; $(id).className = 'm ' + (k||''); }
 
@@ -279,14 +310,16 @@ async function loop(){
   const t0 = performance.now();
   try {
     rollDay();
-    const res = await human.detect(vid);
+    const input = await grab();
+    const res = await human.detect(input);
+    if (input !== vid) input.close?.();
     const now = Date.now();
     const people = (res.object || []).filter(o => o.label === 'person').map(o => { const [x,y,w,h] = o.boxRaw; return { x, y, w, h, cx: x + w/2, cy: y + h/2, fy: y + h*0.9, score: o.score }; });
     track(people, now);
     analyse(now);
-  } catch (e) { console.warn(e); }
+  } catch (e) { console.warn(e); if (hik && ++hik.fails > 5) { setCap('ارتباط با دوربین قطع شد… دوباره تلاش می‌کنم', 'bad'); alertOnce('lost', 'تصویر دوربین قطع شد', 'bad', 300); } }
   draw();
-  const dt = performance.now() - t0; setTimeout(() => requestAnimationFrame(loop), Math.max(0, 180 - dt));
+  const dt = performance.now() - t0; setTimeout(loop, Math.max(hik && hik.fails > 5 ? 3000 : 0, (hik ? 250 : 180) - dt));
 }
 
 function analyse(now){
