@@ -54,7 +54,7 @@ select,input{background:var(--panel);border:1px solid var(--line);border-radius:
 </header>
 
 <style>
-.stage{padding:14px 0}
+.stage{padding-top:14px;padding-bottom:14px}
 .cap{min-height:34px;text-align:center;font-size:20px;font-weight:800;margin:0 0 10px;transition:color .2s}
 .cap.bad{color:var(--bad)}.cap.warn{color:var(--warn)}.cap.ok{color:var(--ok)}
 .view{position:relative;background:#000;border-radius:14px;overflow:hidden;border:1px solid var(--line);aspect-ratio:16/9;max-height:72vh;margin-inline:auto}
@@ -313,7 +313,7 @@ function draw(){
   if (cv.width !== Math.round(f.W*dpr) || cv.height !== Math.round(f.H*dpr)) { cv.width = Math.round(f.W*dpr); cv.height = Math.round(f.H*dpr); }
   ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,f.W,f.H);
   const P = ([x,y]) => [f.ox + x*f.vw*f.s, f.oy + y*f.vh*f.s];
-  ctx.font = '600 13px Vazirmatn, Tahoma, sans-serif'; ctx.textBaseline = 'top';
+  ctx.font = (f.W < 500 ? '600 11px' : '600 13px') + ' Vazirmatn, Tahoma, sans-serif'; ctx.textBaseline = 'top';
   const zones = { ...cfg.zones }; if (drawing && pts.length) zones._d = pts;
   for (const [z, poly] of Object.entries(zones)) { if (!poly?.length) continue; const col = z === '_d' ? '#3fd6d0' : Z[z].color;
     ctx.beginPath(); poly.forEach((p,i) => { const [x,y] = P(p); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); }); if (z !== '_d') ctx.closePath();
@@ -326,12 +326,12 @@ function draw(){
     if (t.zone === 'staff') { col = '#22c58b'; label = 'کارمند'; }
     else if (t.zone === 'safe') { col = '#ef4b4b'; label = 'گاوصندوق'; }
     else if (t.zone === 'wait' && t.waitFrom) { const s = (now - t.waitFrom)/1000; col = s > cfg.wait*60 ? '#ef4b4b' : s > cfg.wait*30 ? '#f2b13a' : '#3fd6d0'; label = 'منتظر ' + mmss(s); }
-    corners(x, y, w, h, col); if (label) tag(label, x + w, y - 22, col, true); }
+    corners(x, y, w, h, col); if (label) tag(label, x + w, y < 24 ? y + 2 : y - 20, col, true); }
 }
 function corners(x,y,w,h,c){ const k = Math.min(18, w/3, h/3); ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath();
   [[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]].forEach(([a,b,sx,sy]) => { ctx.moveTo(a, b + sy*k); ctx.lineTo(a, b); ctx.lineTo(a + sx*k, b); }); ctx.stroke(); }
-function tag(text, x, y, c, right){ const w = ctx.measureText(text).width + 12; const X = right ? x - w : x; const Y = Math.max(2, y);
-  ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, w, 20, 5) : ctx.rect(X, Y, w, 20); ctx.fill(); ctx.fillStyle = '#081014'; ctx.textAlign = 'left'; ctx.fillText(text, X + 6, Y + 3); }
+function tag(text, x, y, c, right){ const fs = parseInt(ctx.font.split(' ')[1]) || 13, hh = fs + 7, w = ctx.measureText(text).width + 10; const X = Math.max(2, Math.min(cv.clientWidth - w - 2, right ? x - w : x)); const Y = Math.max(2, y);
+  ctx.fillStyle = c; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(X, Y, w, hh, 5) : ctx.rect(X, Y, w, hh); ctx.fill(); ctx.fillStyle = '#081014'; ctx.textAlign = 'left'; ctx.fillText(text, X + 5, Y + 3); }
 new ResizeObserver(draw).observe(cv);
 }
 </script>
