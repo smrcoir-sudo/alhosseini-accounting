@@ -77,11 +77,12 @@ select,input{background:var(--panel);border:1px solid var(--line);border-radius:
    <strong style="font-size:20px">دوربین هوشمند صرافی</strong>
    <p>مشتریان منتظر، زمان انتظار و حضور پشت باجه را زنده می‌شمارد و هشدار می‌دهد. پردازش فقط روی همین دستگاه انجام می‌شود؛ تصویری ضبط یا ارسال نمی‌شود و چهره‌ای شناسایی نمی‌شود.</p>
    <div class="tools" style="justify-content:center">
-    <select id="srcSel" aria-label="منبع تصویر"><option value="dev">دوربین همین دستگاه</option><option value="hik">دوربین مداربسته (Hikvision)</option></select>
+    <select id="srcSel" aria-label="منبع تصویر"><option value="dev">دوربین همین دستگاه</option><option value="scr">صفحهٔ نمایش (پخش زندهٔ iVMS / NVR)</option><option value="hik">دوربین مداربسته (Hikvision) با برنامهٔ واسط</option></select>
     <select id="camSel" aria-label="انتخاب دوربین"><option value="">دوربین پیش‌فرض</option></select>
     <input id="hikUrl" hidden value="http://127.0.0.1:1984" aria-label="نشانی برنامهٔ واسط" style="direction:ltr;width:210px">
     <select id="hikSel" hidden aria-label="انتخاب کانال"></select>
     <button class="pri" id="go">روشن کردن دوربین</button></div>
+   <p id="scrHelp" hidden style="font-size:13px">برنامهٔ iVMS-4200 یا صفحهٔ وب دستگاه ضبط را روی پخش زندهٔ دوربین باز کنید، بعد «روشن کردن دوربین» را بزنید و همان پنجره یا زبانه را انتخاب کنید. بهتر است فقط یک دوربین تمام‌صفحه نمایش داده شود.</p>
    <p id="hikHelp" hidden style="font-size:13px">برای دوربین‌های Hikvision، روی کامپیوتر مغازه برنامهٔ واسط رایگان go2rtc باید روشن باشد. <a href="/camera/hikvision.html" style="color:var(--cy)">راهنمای راه‌اندازی</a></p>
    <div class="hint" id="startMsg"></div>
   </div>
@@ -267,7 +268,7 @@ async function listHik(){ const sel = $('hikSel'), base = $('hikUrl').value.repl
   try { const r = await fetch(base + '/api/streams', { cache:'no-store' }); const j = await r.json(); const names = Object.keys(j || {});
     sel.innerHTML = names.length ? names.map(n => `<option ${n===cur?'selected':''}>${esc(n)}</option>`).join('') : '<option value="">کانالی تعریف نشده</option>'; $('startMsg').textContent = names.length ? `${fa(names.length)} کانال پیدا شد.` : 'برنامهٔ واسط روشن است ولی کانالی در آن تعریف نشده.'; }
   catch (e) { sel.innerHTML = '<option value="">—</option>'; $('startMsg').textContent = 'برنامهٔ واسط پیدا نشد. go2rtc را روی همین کامپیوتر روشن کنید و دوباره امتحان کنید.'; } }
-function paintSrc(){ const hik = srcSel.value === 'hik'; $('camSel').hidden = hik; $('hikUrl').hidden = !hik; $('hikSel').hidden = !hik; $('hikHelp').hidden = !hik; if (hik) listHik(); else $('startMsg').textContent = ''; }
+function paintSrc(){ const hik = srcSel.value === 'hik'; $('scrHelp').hidden = srcSel.value !== 'scr'; $('camSel').hidden = hik || srcSel.value === 'scr'; $('hikUrl').hidden = !hik; $('hikSel').hidden = !hik; $('hikHelp').hidden = !hik; if (hik) listHik(); else $('startMsg').textContent = ''; }
 srcSel.onchange = () => { LS.set('src', srcSel.value); paintSrc(); };
 $('hikUrl').onchange = () => { LS.set('hikUrl', $('hikUrl').value.trim()); listHik(); };
 paintSrc();
@@ -284,8 +285,9 @@ $('go').onclick = async () => {
   const msg = $('startMsg'); $('go').disabled = true;
   try {
     const id = $('camSel').value; LS.set('camId', id);
-    stream = await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId:{ exact:id }, width:{ ideal:1280 } } : { facingMode:'environment', width:{ ideal:1280 } }, audio:false });
-    vid.srcObject = stream; await vid.play(); listCams();
+    stream = srcSel.value === 'scr' ? await navigator.mediaDevices.getDisplayMedia({ video:{ frameRate:10 }, audio:false }) : await navigator.mediaDevices.getUserMedia({ video: id ? { deviceId:{ exact:id }, width:{ ideal:1280 } } : { facingMode:'environment', width:{ ideal:1280 } }, audio:false });
+    vid.srcObject = stream; await vid.play(); if (srcSel.value !== 'scr') listCams();
+    stream.getVideoTracks()[0]?.addEventListener('ended', () => $('stop').click());
     if (!human) await loadModel();
     $('start').hidden = true; $('stop').hidden = false; $('live').classList.add('on'); running = true; hintZones(); loop();
   } catch (e) {
